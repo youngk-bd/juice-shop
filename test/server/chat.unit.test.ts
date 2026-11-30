@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import * as chat from '../../routes/chat'
 import { UserModel } from '../../models/user'
 import * as security from '../../lib/insecurity'
+import jws from 'jws'
 
 void describe('chat', () => {
   void describe('summarizeLlmError', () => {
@@ -56,6 +57,17 @@ void describe('chat', () => {
       const req = { headers: { authorization: `Bearer ${token}` } }
       const userId = await chat.getUserId(req as any)
       assert.equal(userId, 42)
+    })
+
+    void it('should return undefined for a forged token', async () => {
+      const forgedToken = jws.sign({
+        header: { alg: 'HS256' },
+        payload: { data: { id: 42 } },
+        secret: 'forged-secret'
+      })
+      const req = { headers: { authorization: `Bearer ${forgedToken}` } }
+      const userId = await chat.getUserId(req as any)
+      assert.equal(userId, undefined)
     })
   })
 
